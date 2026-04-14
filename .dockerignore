@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# 虚拟环境
+venv/
+.venv/
+env/
+.env
+
+# 测试和覆盖率
+htmlcov/
+.coverage
+.tox/
+.nox/
+
+# 日志和临时文件
+logs/
+*.log
+*.tmp
+*.temp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Git
+.git/
+.gitignore
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Node (如有)
+node_modules/
+
+# 文档
+*.md
+!README.md
+
+# 临时测试文件
+tests/*.log
+tests/*.png
+tests/coverage_report.txt
+data/hl7_results.jsonl
+data/hl7_report.md
+data/mixed_results.json
+data/test_output.log

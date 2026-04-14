@@ -1,0 +1,577 @@
+rules:
+- action: 检查HL7消息的MSH段是否完整，字段分隔符、字符集编码是否正确
+  category: data_source
+  category_display: 数据源问题
+  description: HL7消息头段MSH包含错误，导致消息无法解析
+  enabled: true
+  id: ds_hl7_msh_error
+  name: HL7消息MSH段错误
+  patterns:
+  - HL7.*MSH.*error
+  - MSH-\d+.*invalid
+  - missing required field MSH
+  - MSH\[9\].*empty
+  - MSH\[12\].*charset
+  - HL7 parsing failed.*MSH
+  - Invalid HL7 message type
+  - MSH segment.*too short
+  troubleshooting_order: 1
+  weight: 0.95
+- action: 查看HL7 ACK中的错误码和错误描述，修正发送端数据后重发
+  category: data_source
+  category_display: 数据源问题
+  description: HL7消息被接收方拒绝，需要检查错误原因
+  enabled: true
+  id: ds_hl7_ack_error
+  name: HL7消息ACK否定确认
+  patterns:
+  - ACK.*AA.*not
+  - HL7 ACK.*AE
+  - HL7 ACK.*AR
+  - application.*reject
+  - message.*not accepted
+  - negative.*ACK
+  - MSH-15=AR
+  - rejection code
+  troubleshooting_order: 2
+  weight: 0.9
+- action: 检查OBX段的数据类型是否符合HL7标准（如NM数值、CWE编码等）
+  category: data_source
+  category_display: 数据源问题
+  description: HL7检验结果段数据类型不匹配
+  enabled: true
+  id: ds_hl7_obx_error
+  name: HL7消息OBX数据类型错误
+  patterns:
+  - OBX.*datatype.*error
+  - OBX\[\d+\].*invalid.*value
+  - OBX-5.*type mismatch
+  - observation value.*format error
+  - numeric.*expected.*got
+  - date.*format.*invalid
+  - string.*too long.*OBX
+  - OBX.*required.*missing
+  troubleshooting_order: 2
+  weight: 0.85
+- action: 检查插入数据的唯一标识是否已存在，可能需要更新而非插入
+  category: data_source
+  category_display: 数据源问题
+  description: 数据源发送了重复主键的记录
+  enabled: true
+  id: ds_db_primary_key
+  name: 数据库主键冲突
+  patterns:
+  - Duplicate entry.*for key
+  - primary key.*violation
+  - ORA-00001.*unique constraint
+  - SQLSTATE\[23000\].*duplicate key
+  - unique index.*already exists
+  - PK.*already exists
+  - Duplicate primary key
+  - record.*already exists
+  troubleshooting_order: 1
+  weight: 0.95
+- action: 检查外键关联的数据是否完整，可能需要先维护主表再处理子表
+  category: data_source
+  category_display: 数据源问题
+  description: 数据违反外键约束，关联数据不存在
+  enabled: true
+  id: ds_db_foreign_key
+  name: 数据库外键约束违反
+  patterns:
+  - foreign key.*violation
+  - ORA-02291.*integrity constraint
+  - SQLSTATE\[23000\].*foreign key
+  - child record found
+  - referenced.*not found
+  - cannot delete.*parent
+  - parent key.*not found
+  - reference.*invalid
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 检查数据字段长度是否超限，是否满足NOT NULL等约束
+  category: data_source
+  category_display: 数据源问题
+  description: 数据字段不符合数据库约束条件
+  enabled: true
+  id: ds_db_field_error
+  name: 数据库字段长度或约束错误
+  patterns:
+  - value too large.*column
+  - ORA-01401.*inserted.*too large
+  - string data.*right truncation
+  - data exception.*string data
+  - column.*cannot be null
+  - cannot insert null
+  - not null constraint
+  - check constraint.*violated
+  troubleshooting_order: 2
+  weight: 0.85
+- action: 检查JSON格式是否正确，注意特殊字符转义和编码问题
+  category: data_source
+  category_display: 数据源问题
+  description: 发送的数据不是合法的JSON格式
+  enabled: true
+  id: ds_json_parse_error
+  name: JSON格式解析错误
+  patterns:
+  - JSON.*parse.*error
+  - Invalid JSON
+  - JSON decode error
+  - unexpected token
+  - Syntax error.*JSON
+  - Expecting.*got.*JSON
+  - Unterminated string.*JSON
+  - Control character.*JSON
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 检查数据映射配置，确认所有必填字段都有对应数据源
+  category: data_source
+  category_display: 数据源问题
+  description: 发送的数据缺少必填字段或映射配置不完整
+  enabled: true
+  id: ds_field_mapping_error
+  name: 数据字段映射缺失
+  patterns:
+  - field.*not found.*mapping
+  - column.*mapping.*not exist
+  - attribute.*not mapped
+  - missing.*required field
+  - cannot find column
+  - unknown column
+  - field.*null.*required
+  - empty.*required field
+  troubleshooting_order: 2
+  weight: 0.85
+- action: 检查请求URL、参数、认证信息是否正确；401需检查token是否有效
+  category: transmission
+  category_display: 传输问题
+  description: HTTP请求因客户端错误被拒绝
+  enabled: true
+  id: tx_http_4xx
+  name: HTTP客户端错误（4xx）
+  patterns:
+  - 400.*Bad Request
+  - 401.*Unauthorized
+  - 403.*Forbidden
+  - 404.*Not Found
+  - 405.*Method Not Allowed
+  - 408.*Request Timeout
+  - 429.*Too Many Requests
+  - 4\d{2}.*client error
+  troubleshooting_order: 2
+  weight: 0.9
+- action: 确认接收方服务端是否正常运行，检查服务端日志排查具体错误
+  category: transmission
+  category_display: 传输问题
+  description: 接收方服务端内部错误
+  enabled: true
+  id: tx_http_5xx
+  name: HTTP服务端错误（5xx）
+  patterns:
+  - 500.*Internal Server Error
+  - 502.*Bad Gateway
+  - 503.*Service Unavailable
+  - 504.*Gateway Timeout
+  - 5\d{2}.*server error
+  - HTTP 5\d{2}
+  - Internal Error
+  - Service temporarily unavailable
+  troubleshooting_order: 1
+  weight: 0.95
+- action: 检查网络连接是否稳定，增大超时时间配置，确认对端服务响应能力
+  category: transmission
+  category_display: 传输问题
+  description: 请求超时未收到响应
+  enabled: true
+  id: tx_timeout
+  name: 网络连接超时
+  patterns:
+  - timeout
+  - TimeOut
+  - TIMEOUT
+  - connection.*timed? out
+  - Read timed out
+  - Connect timeout
+  - operation.*timeout
+  - request.*timeout.*exceeded
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 检查网络链路是否稳定，接收方是否异常断开，检查防火墙设置
+  category: transmission
+  category_display: 传输问题
+  description: 传输过程中连接被对方重置
+  enabled: true
+  id: tx_connection_reset
+  name: 连接被重置
+  patterns:
+  - Connection reset by peer
+  - connection.*reset
+  - Connection closed
+  - peer.*disconnected
+  - broken pipe
+  - socket.*closed
+  - connection.*abort
+  - reset.*by.*peer
+  troubleshooting_order: 2
+  weight: 0.85
+- action: 检查MQ服务状态、队列配置、权限设置，确认队列未满且消费者正常
+  category: transmission
+  category_display: 传输问题
+  description: 消息队列传输过程中发生错误
+  enabled: true
+  id: tx_mq_error
+  name: MQ队列传输错误
+  patterns:
+  - MQCC=\d+
+  - MQRC=\d+
+  - AMQ\d{4}
+  - queue.*full
+  - queue.*not found
+  - queue manager.*not available
+  - destination.*queue.*error
+  - rabbitmq.*connection.*error
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 检查SSL/TLS证书是否有效、是否匹配、是否过期，配置正确的CA证书
+  category: transmission
+  category_display: 传输问题
+  description: SSL/TLS安全连接建立失败
+  enabled: true
+  id: tx_ssl_tls_error
+  name: SSL/TLS证书错误
+  patterns:
+  - SSL.*handshake.*failed
+  - TLS.*handshake.*error
+  - certificate.*expired
+  - certificate.*invalid
+  - SSL.*verify.*failed
+  - ssl.*version.*mismatch
+  - unable to get local issuer
+  - self.signed certificate
+  troubleshooting_order: 2
+  weight: 0.85
+- action: 检查目标主机名是否正确，DNS服务是否可用，网络是否能解析该域名
+  category: transmission
+  category_display: 传输问题
+  description: DNS域名解析失败
+  enabled: true
+  id: tx_dns_error
+  name: DNS解析错误
+  patterns:
+  - DNS.*lookup.*failed
+  - name or service not known
+  - No address associated
+  - getaddrinfo.*failed
+  - host.*not found
+  - DNS.*resolve.*error
+  - unable to resolve
+  - 域名.*解析.*失败
+  troubleshooting_order: 1
+  weight: 0.85
+- action: 检查网络连通性、防火墙策略、目标端口是否开放，安全组规则是否正确
+  category: transmission
+  category_display: 传输问题
+  description: 网络层面无法到达目标主机
+  enabled: true
+  id: tx_network_unreachable
+  name: 网络不可达
+  patterns:
+  - Network is unreachable
+  - No route to host
+  - network.*unreachable
+  - host.*unreachable
+  - Connection refused
+  - port.*closed
+  - firewall.*block
+  - icmp.*unreachable
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 确认接收方应用服务是否已启动，检查进程状态和服务健康检查接口
+  category: receiver
+  category_display: 接收方问题
+  description: 接收方服务未启动或暂时不可用
+  enabled: true
+  id: rc_service_unavailable
+  name: 接收服务未启动或不可用
+  patterns:
+  - service.*not available
+  - service.*unavailable
+  - '503'
+  - no.*listener
+  - service.*down
+  - server.*not ready
+  - application.*not running
+  - Tomcat.*not started
+  troubleshooting_order: 1
+  weight: 0.95
+- action: 确认请求的API路径是否正确，检查接收方是否已部署对应接口版本
+  category: receiver
+  category_display: 接收方问题
+  description: 请求的API接口在接收方不存在
+  enabled: true
+  id: rc_api_not_found
+  name: API接口不存在
+  patterns:
+  - 404.*Not Found
+  - API.*not found
+  - endpoint.*not found
+  - route.*not found
+  - controller.*not found
+  - method.*not found
+  - path.*not exist
+  - No mapping.*URL
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 查看接收方服务端日志定位具体异常，协助接收方开发排查代码问题
+  category: receiver
+  category_display: 接收方问题
+  description: 接收方处理请求时发生内部代码异常
+  enabled: true
+  id: rc_internal_error
+  name: 接收方内部处理错误
+  patterns:
+  - 500.*Internal Server Error
+  - Internal Server Error
+  - 500.*Error
+  - NullPointerException
+  - java.lang.Exception
+  - SystemException
+  - 业务处理.*异常
+  - 内部错误.*500
+  troubleshooting_order: 2
+  weight: 0.9
+- action: 检查接收方数据库连接池配置，确认数据库性能，查看具体SQL错误
+  category: receiver
+  category_display: 接收方问题
+  description: 接收方数据库操作发生错误
+  enabled: true
+  id: rc_db_error
+  name: 接收方数据库错误
+  patterns:
+  - SQL.*exception
+  - database.*error
+  - DB.*error
+  - Connection pool.*exhausted
+  - Too many connections
+  - deadlock.*detected
+  - lock.*wait.*timeout
+  - transaction.*rollback
+  troubleshooting_order: 2
+  weight: 0.9
+- action: 检查认证token、API密钥、权限配置是否正确且在有效期内
+  category: receiver
+  category_display: 接收方问题
+  description: 认证或授权失败，权限不足
+  enabled: true
+  id: rc_auth_error
+  name: 接收方认证授权错误
+  patterns:
+  - 401.*Unauthorized
+  - 403.*Forbidden
+  - authentication.*failed
+  - invalid.*token
+  - token.*expired
+  - access.*denied
+  - permission.*denied
+  - no.*privilege
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 降低请求频率，实现请求排队和重试机制，或申请提升接口调用配额
+  category: receiver
+  category_display: 接收方问题
+  description: 触发接收方限流策略，请求被拒绝
+  enabled: true
+  id: rc_rate_limit
+  name: 接收方限流
+  patterns:
+  - 429.*Too Many Requests
+  - rate.*limit.*exceeded
+  - too many requests
+  - quota.*exceeded
+  - throttle.*limit
+  - requests.*limited
+  - 限流
+  - 请求.*频繁.*稍后重试
+  troubleshooting_order: 2
+  weight: 0.85
+- action: 检查接收方服务状态、端口监听、资源使用情况（CPU/内存/磁盘）
+  category: receiver
+  category_display: 接收方问题
+  description: 接收方健康检查未通过
+  enabled: true
+  id: rc_health_check_fail
+  name: 接收方健康检查失败
+  patterns:
+  - health.*check.*fail
+  - unhealthy.*status
+  - liveness.*probe.*fail
+  - readiness.*probe.*fail
+  - service.*unhealthy
+  - healthcheck.*timeout
+  - check.*failed.*port
+  - ping.*timeout
+  troubleshooting_order: 1
+  weight: 0.85
+- action: 检查接收方响应格式是否与约定一致，确认编码是否正确
+  category: receiver
+  category_display: 接收方问题
+  description: 接收方返回的响应格式不符合预期
+  enabled: true
+  id: rc_response_parse_error
+  name: 接收方响应格式错误
+  patterns:
+  - response.*parse.*error
+  - Invalid response format
+  - response.*malformed
+  - 解析.*响应.*失败
+  - 响应.*格式.*错误
+  - non-JSON response
+  - empty.*response
+  - response.*too large
+  troubleshooting_order: 2
+  weight: 0.8
+- action: 检查配置文件中的参数名称、类型、值是否正确
+  category: config
+  category_display: 配置问题
+  description: 配置参数名称或值不正确
+  enabled: true
+  id: cfg_param_error
+  name: 配置参数错误
+  patterns:
+  - invalid.*param
+  - invalid.*argument
+  - config.*error
+  - configuration.*error
+  - parameter.*not found
+  - 未找到配置
+  - 配置.*缺失
+  - missing.*config
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 检查URL配置是否正确，包括协议、域名、端口、路径各部分
+  category: config
+  category_display: 配置问题
+  description: 目标URL或端点配置格式错误
+  enabled: true
+  id: cfg_url_endpoint_error
+  name: URL或端点配置错误
+  patterns:
+  - invalid.*url
+  - malformed.*url
+  - endpoint.*config.*error
+  - base.*url.*not set
+  - api.*url.*error
+  - 地址.*格式.*错误
+  - URL.*未配置
+  - host.*port.*invalid
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 检查发送端和接收端编码配置是否一致，推荐统一使用UTF-8
+  category: config
+  category_display: 配置问题
+  description: 字符编码配置不一致导致乱码
+  enabled: true
+  id: cfg_encoding_error
+  name: 字符编码配置错误
+  patterns:
+  - encoding.*error
+  - charset.*mismatch
+  - GBK.*UTF
+  - UTF-8.*error
+  - iconv.*fail
+  - character.*set.*error
+  - 编码.*不匹配
+  - 乱码
+  troubleshooting_order: 2
+  weight: 0.85
+- action: 检查认证密钥、token、签名算法等配置是否正确
+  category: config
+  category_display: 配置问题
+  description: 认证或签名配置不正确
+  enabled: true
+  id: cfg_auth_config_error
+  name: 认证配置错误
+  patterns:
+  - auth.*config.*error
+  - token.*invalid
+  - secret.*error
+  - signature.*error
+  - app.*key.*error
+  - sign.*fail
+  - 认证.*配置.*错误
+  - 签名.*失败
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 检查数据库连接串、用户名密码、连接池参数是否正确
+  category: config
+  category_display: 配置问题
+  description: 数据库连接配置参数错误
+  enabled: true
+  id: cfg_db_config_error
+  name: 数据库连接配置错误
+  patterns:
+  - db.*config.*error
+  - datasource.*error
+  - jdbc.*url.*error
+  - connection.*string.*error
+  - 数据库.*连接.*错误
+  - 连接.*字符串.*错误
+  - driver.*not found
+  - pool.*config.*error
+  troubleshooting_order: 1
+  weight: 0.9
+- action: 检查MQ队列名称、交换机、路由键等配置是否与接收方一致
+  category: config
+  category_display: 配置问题
+  description: 消息队列配置参数错误
+  enabled: true
+  id: cfg_mq_config_error
+  name: MQ队列配置错误
+  patterns:
+  - mq.*config.*error
+  - queue.*config.*error
+  - rabbitmq.*config
+  - activemq.*config
+  - 队列.*配置.*错误
+  - exchange.*not found
+  - binding.*error
+  - routing.*key.*error
+  troubleshooting_order: 1
+  weight: 0.85
+- action: 根据业务特性和网络情况调整超时时间配置，避免过短导致误报
+  category: config
+  category_display: 配置问题
+  description: 超时时间配置过短或不合理
+  enabled: true
+  id: cfg_timeout_config_error
+  name: 超时配置不合理
+  patterns:
+  - timeout.*too short
+  - read.*timeout.*config
+  - connect.*timeout.*config
+  - 超时.*配置.*过短
+  - timeout.*value.*invalid
+  - max.*timeout.*exceeded
+  - timeout.*config.*missing
+  - 超时时间.*未设置
+  troubleshooting_order: 2
+  weight: 0.8
+- action: 检查数据映射表、字段转换规则是否配置正确
+  category: config
+  category_display: 配置问题
+  description: 数据格式转换或映射配置错误
+  enabled: true
+  id: cfg_mapping_error
+  name: 数据映射配置错误
+  patterns:
+  - mapping.*error
+  - map.*config.*error
+  - field.*mapping.*error
+  - transform.*error
+  - 映射.*配置.*错误
+  - 数据转换.*失败
+  - mapping.*not found
+  - 转换.*规则.*错误
+  troubleshooting_order: 2
+  weight: 0.85

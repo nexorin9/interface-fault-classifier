@@ -1,0 +1,48 @@
+# 接口故障归类器 - Docker Compose 配置
+# 支持 Flask Web 服务和可选 MQ 模拟服务
+
+services:
+  # Flask Web API 服务
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: interface-fault-classifier-web
+    ports:
+      - "5000:5000"
+    volumes:
+      # 挂载数据目录，支持持久化
+      - ./data:/app/data
+      # 挂载规则目录，支持运行时修改规则
+      - ./rules:/app/rules
+      # 挂载日志目录
+      - ./logs:/app/logs
+    environment:
+      - FLASK_ENV=production
+      - FLASK_DEBUG=0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - interface-fault-network
+
+  # CLI 辅助容器（按需使用）
+  cli:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: interface-fault-classifier-cli
+    entrypoint: ["python", "-m", "src.cli"]
+    volumes:
+      - ./data:/app/data
+      - ./rules:/app/rules
+    networks:
+      - interface-fault-network
+
+networks:
+  interface-fault-network:
+    driver: bridge

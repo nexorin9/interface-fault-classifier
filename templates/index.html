@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>接口故障归类器</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔌 接口故障归类器</h1>
+            <p class="subtitle">医院接口故障工单语义归类工具</p>
+        </header>
+
+        <main>
+            <!-- 输入区域 -->
+            <section class="input-section">
+                <div class="card">
+                    <h2>📝 输入日志</h2>
+                    <textarea
+                        id="logInput"
+                        placeholder="请粘贴接口故障日志，例如：
+HL7: MSH|^~\&|HIS|LIS||LIS||20240101120000||ORU^R01|MSG00001|P|2.5
+MSA|AR|MSG00001|MSH segment validation failed
+
+或：
+HTTP 503 Service Unavailable
+Connection to database timed out"
+                        rows="8"
+                    ></textarea>
+                    <div class="input-actions">
+                        <button id="classifyBtn" class="btn btn-primary">🔍 归类</button>
+                        <button id="clearBtn" class="btn btn-secondary">清空</button>
+                        <button id="loadSampleBtn" class="btn btn-secondary">加载示例</button>
+                    </div>
+                    <div class="options">
+                        <label>
+                            最小置信度:
+                            <input type="number" id="minConfidence" value="0.0" min="0" max="1" step="0.1">
+                        </label>
+                        <label>
+                            输出格式:
+                            <select id="outputFormat">
+                                <option value="cli">CLI 样式</option>
+                                <option value="json">JSON</option>
+                                <option value="markdown">Markdown</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 结果区域 -->
+            <section class="result-section" id="resultSection" style="display: none;">
+                <div class="card">
+                    <div class="result-header">
+                        <h2>📊 归类结果</h2>
+                        <button id="copyResultBtn" class="btn btn-small">📋 复制结果</button>
+                    </div>
+                    <div id="resultContent"></div>
+                </div>
+            </section>
+
+            <!-- 批量结果区域 -->
+            <section class="batch-section" id="batchSection" style="display: none;">
+                <div class="card">
+                    <div class="result-header">
+                        <h2>📊 批量归类结果 (<span id="batchCount">0</span> 条)</h2>
+                        <button id="copyBatchBtn" class="btn btn-small">📋 复制结果</button>
+                    </div>
+                    <div id="batchContent"></div>
+                </div>
+            </section>
+
+            <!-- 历史记录 -->
+            <section class="history-section">
+                <div class="card">
+                    <div class="history-header">
+                        <h2>📜 历史记录</h2>
+                        <button id="clearHistoryBtn" class="btn btn-small btn-danger">清空历史</button>
+                    </div>
+                    <div id="historyList" class="history-list"></div>
+                </div>
+            </section>
+
+            <!-- 规则列表 -->
+            <section class="rules-section">
+                <div class="card">
+                    <div class="rules-header">
+                        <h2>📚 规则库</h2>
+                        <select id="rulesCategoryFilter">
+                            <option value="">全部类别</option>
+                            <option value="data_source">数据源问题</option>
+                            <option value="transmission">传输问题</option>
+                            <option value="receiver">接收方问题</option>
+                            <option value="config">配置问题</option>
+                            <option value="unknown">未知</option>
+                        </select>
+                    </div>
+                    <div id="rulesList" class="rules-list"></div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>接口故障归类器 v1.0.0 | 纯规则引擎 · 无LLM幻觉风险</p>
+        </footer>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="toast" class="toast"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
